@@ -1,0 +1,119 @@
+import pygame
+import random
+import sys
+
+pygame.init()
+
+# ---------- VENTANA ----------
+ANCHO, ALTO = 800, 450
+pantalla = pygame.display.set_mode((ANCHO, ALTO))
+pygame.display.set_caption("Juego de Acción")
+
+reloj = pygame.time.Clock()
+
+# ---------- COLORES ----------
+BLANCO = (255, 255, 255)
+ROJO = (200, 50, 50)
+VERDE = (50, 200, 50)
+NEGRO = (0, 0, 0)
+
+# ---------- IMÁGENES ----------
+fondo = pygame.image.load("fondo.png").convert()
+jugador_img = pygame.image.load("jugador.png").convert_alpha()
+enemigo_img = pygame.image.load("enemigo.png").convert_alpha()
+
+jugador_img = pygame.transform.scale(jugador_img, (50, 50))
+enemigo_img = pygame.transform.scale(enemigo_img, (70, 70))
+
+# ---------- JUGADOR ----------
+jugador = pygame.Rect(100, 330, 50, 50)
+vel_jugador = 5
+vida = 100
+vel_y = 0
+en_suelo = True
+
+# ---------- JEFE ----------
+enemigo = pygame.Rect(600, 310, 70, 70)
+vida_enemigo = 150
+vel_enemigo = 2
+direccion = 1
+
+# ---------- FUENTE ----------
+fuente = pygame.font.SysFont(None, 28)
+
+# ---------- LOOP ----------
+while True:
+    reloj.tick(60)
+    pantalla.blit(fondo, (0, 0))
+
+    # ----- EVENTOS -----
+    for evento in pygame.event.get():
+        if evento.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    teclas = pygame.key.get_pressed()
+
+    # ----- MOVIMIENTO JUGADOR -----
+    if teclas[pygame.K_LEFT]:
+        jugador.x -= vel_jugador
+    if teclas[pygame.K_RIGHT]:
+        jugador.x += vel_jugador
+
+    # ----- SALTO -----
+    if teclas[pygame.K_UP] and en_suelo:
+        vel_y = -15
+        en_suelo = False
+
+    jugador.y += vel_y
+    vel_y += 1
+
+    if jugador.y >= 330:
+        jugador.y = 330
+        vel_y = 0
+        en_suelo = True
+
+    # ----- IA JEFE -----
+    if abs(enemigo.x - jugador.x) < 300:
+        if enemigo.x > jugador.x:
+            enemigo.x -= vel_enemigo
+        else:
+            enemigo.x += vel_enemigo
+    else:
+        enemigo.x += direccion * vel_enemigo
+        if enemigo.x <= 400 or enemigo.x >= 720:
+            direccion *= -1
+
+    # ----- ATAQUE AUTOMÁTICO -----
+    if jugador.colliderect(enemigo):
+        vida -= 1
+        vida_enemigo -= 0.5
+
+    # ----- MUERTE JEFE -----
+    if vida_enemigo <= 0:
+        vida_enemigo = 150
+        enemigo.x = random.randint(450, 700)
+        vel_enemigo += 0.5
+
+    # ----- GAME OVER -----
+    if vida <= 0:
+        texto = fuente.render("GAME OVER", True, BLANCO)
+        pantalla.blit(texto, (ANCHO//2 - 70, ALTO//2))
+        pygame.display.update()
+        pygame.time.delay(2000)
+        pygame.quit()
+        sys.exit()
+
+    # ----- DIBUJAR PERSONAJES -----
+    pantalla.blit(jugador_img, jugador)
+    pantalla.blit(enemigo_img, enemigo)
+
+    # ----- BARRA VIDA JUGADOR -----
+    pygame.draw.rect(pantalla, ROJO, (20, 20, 200, 20))
+    pygame.draw.rect(pantalla, VERDE, (20, 20, vida * 2, 20))
+
+    # ----- BARRA VIDA JEFE -----
+    pygame.draw.rect(pantalla, ROJO, (580, 20, 200, 20))
+    pygame.draw.rect(pantalla, VERDE, (580, 20, vida_enemigo * (200/150), 20))
+
+    pygame.display.update()
